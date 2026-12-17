@@ -39,6 +39,9 @@ dialog::backdrop {
 dialog[open] {
   animation: dialog-in 140ms ease-out;
 }
+dialog:focus-visible {
+  outline: none;
+}
 @keyframes dialog-in {
   from {
     opacity: 0;

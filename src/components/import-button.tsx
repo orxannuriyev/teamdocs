@@ -37,7 +37,10 @@ export function ImportButton({ onStatus }: { onStatus: (status: ImportStatus) =>
       form.set("file", file);
       const imported = await api<ImportResult>("/api/documents/import", { method: "POST", body: form });
       onStatus(null);
-      if (imported.notes.length > 0) setResult(imported);
+      if (imported.notes.length > 0) {
+        setResult(imported);
+        router.refresh(); // Show the new document in the list behind the dialog.
+      }
       else router.push(`/documents/${imported.document.id}`);
     } catch (caught) {
       const message = caught instanceof ApiRequestError ? caught.message : "The import failed. Try again.";
@@ -78,14 +81,7 @@ export function ImportButton({ onStatus }: { onStatus: (status: ImportStatus) =>
               ))}
             </ul>
             <div className="mt-6 flex justify-end gap-2">
-              <Button
-                onClick={() => {
-                  setResult(null);
-                  router.refresh();
-                }}
-              >
-                Close
-              </Button>
+              <Button onClick={() => setResult(null)}>Close</Button>
               <Button variant="primary" onClick={() => router.push(`/documents/${result.document.id}`)}>
                 Open document
               </Button>

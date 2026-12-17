@@ -133,7 +133,7 @@ export function ShareDialog({
               detail="Can edit"
               action={
                 isOwner && (
-                  <Button variant="ghost" className="h-8 px-2.5 text-danger" disabled={busy !== null} onClick={() => unshare(person)}>
+                  <Button variant="ghost" className="h-8 px-2.5 !text-danger" disabled={busy !== null} onClick={() => unshare(person)}>
                     {busy === person.id ? "Removing…" : "Remove"}
                   </Button>
                 )
