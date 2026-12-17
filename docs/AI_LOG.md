@@ -21,6 +21,8 @@ Running notes, written as I went. Tooling: Claude Code (Claude Opus 5.5) working
 - After the roles migration, the local dev server failed with `Unknown field 'role'`: the Prisma client is cached on `globalThis` across hot reloads, so the running server kept the old generated client. Seen in the browser while testing as Chloe; fixed by restarting the dev server. Production was unaffected because Vercel generates the client on every build. Worth knowing when demoing schema changes.
 - First version of the viewer card replaced the "Shared" badge with "View only". The brief asks for an owner/shared badge, so the badge came back and the role moved into the "from Ben, view only" text.
 
+- **Clicking into a document counted as an edit.** Found on the live site while taking screenshots: one click showed "Unsaved changes" and sent a save. Tiptap 3's StarterKit includes a trailing-node extension that appends an empty paragraph to a document ending in a list on the first interaction. In a shared document that bumps the version and can give a collaborator a false conflict. The same request log showed two 403 saves from the viewer's read-only editor, because the plugin changes the document even when editing is off. Fixed by turning the extension off and never scheduling saves from a read-only editor; verified on production (click → still "Saved", no request). Lesson: an "autosave works" test should also check that nothing is saved when nothing was typed.
+
 ## Approaches tried and abandoned
 
 - Linking Vercel to the GitHub repo from the terminal: Vercel's GitHub app only has access to selected repositories, so the new repo was invisible to it (`repo_not_found`). Needs a one-time click in GitHub settings.
