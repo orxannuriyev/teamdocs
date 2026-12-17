@@ -31,7 +31,8 @@ export function DocumentEditor({ document }: { document: DocumentDetail }) {
     editorProps: {
       attributes: { class: "ProseMirror", "aria-label": "Document text" },
     },
-    onUpdate: ({ editor }) => schedule(editor.getJSON()),
+    // Viewers can't edit, but plugins can still change the document; never try to save that.
+    onUpdate: ({ editor }) => canEdit && schedule(editor.getJSON()),
   });
 
   async function loadLatest() {
