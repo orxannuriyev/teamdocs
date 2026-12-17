@@ -37,7 +37,7 @@ DocumentShare   (documentId → Document, userId → User) primary key, role (VI
 ```
 
 - `content` is Tiptap JSON, validated and normalized against the editor schema on every write.
-- `excerpt` is the first ~280 characters of plain text, written on save, so the dashboard never loads full documents.
+- `excerpt` is the opening ~320 characters, one line per block, with headings marked `# ` and list items `• `. It is written on save, so the dashboard can draw a miniature page without loading full documents.
 - `version` increases by one on every content save and is the basis for conflict detection.
 - Deleting a user or document cascades to its shares.
 

@@ -2,7 +2,9 @@
 
 A small collaborative document editor for internal teams. Write rich-text documents in the browser, import Word, Markdown and text files, and share documents with teammates. Built for the Ajaia "AI-Native Full Stack Developer" take-home.
 
-**Live:** LIVE_URL
+**Live:** https://teamdocs-gules.vercel.app
+
+![Dashboard](docs/screenshots/2-dashboard.jpg)
 
 ## Try it
 
@@ -16,7 +18,7 @@ Sign in with any demo account; the login page lists them, and one click signs yo
 
 The seeded data shows every access case:
 
-- Alice owns *Customer portal launch plan* (shared with Ben) and *Interview notes, support lead* (private).
+- Alice owns *Customer portal launch plan* (shared with Ben as an editor) and *Interview notes, support lead* (private).
 - Ben owns *Weekly ops review*, shared with Alice as an **editor** and Chloe as a **viewer**.
 - Chloe owns *Office move checklist* (private). She can read Ben's review but not edit it, and can't open Alice's documents at all.
 
@@ -31,6 +33,7 @@ Sample files for import are in [`samples/`](samples): a Word file, a Markdown fi
 - **Import:** Word (.docx), Markdown (.md) and plain text (.txt) files, **up to 2 MB**, become new documents you own. Headings, bold, italic, underline, links and (nested) lists are kept. Images are left out and tables become one paragraph per cell; the app tells you when that happened. Other file types and larger files are refused with a message saying why.
 - **Sharing with roles:** the owner shares by email or by picking a teammate, as an **editor** (can edit and rename) or a **viewer** (read only), and can change roles or remove access later. Only the owner can share or delete. The dashboard splits **My documents** and **Shared with me**; cards show an Owner or Shared badge, who owns the document and your role. Viewers get a read-only page with no toolbar.
 - **Concurrent edits:** if two people edit the same document, the second save is refused instead of overwriting the first, and the editor asks whether to keep your version or load theirs.
+- **Works on phones:** the editor bar collapses to one row and the toolbar scrolls sideways.
 - **Access control on the server:** every API route and page checks access through one function. No access → 404 (same as a missing document), not enough access (a viewer saving, an editor deleting) → 403, signed out → 401.
 
 ## Run it locally
@@ -62,7 +65,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. The seed is safe to run again: it resets the demo passwords but doesn't duplicate documents or overwrite edits.
+Open http://localhost:3000. The seed is safe to run again: it resets the demo passwords and the demo sharing shown above, but doesn't duplicate documents or overwrite edits.
 
 Any Postgres works; for a local one, set both URLs to e.g. `postgresql://localhost:5432/teamdocs`.
 
@@ -72,7 +75,7 @@ Any Postgres works; for a local one, set both URLs to e.g. `postgresql://localho
 npm test
 ```
 
-No database or setup needed: the tests run the real API route handlers against Postgres compiled to WebAssembly ([PGlite](https://pglite.dev)), built from the same migration files as production. They cover:
+75 tests, no database or setup needed: they run the real API route handlers against Postgres compiled to WebAssembly ([PGlite](https://pglite.dev)), built from the same migration files as production. They cover:
 
 - **Access rules:** every operation (open, rename, save, see access, share, unshare, delete) as the owner, an editor, a viewer, a stranger and a signed-out user, including that refused requests change nothing and that a hidden document looks exactly like a missing one.
 - **Sharing and roles:** shared documents appear in and disappear from "Shared with me"; sharing is idempotent; changing a viewer to an editor takes effect at once; unknown emails, unknown roles and sharing with yourself are refused.
@@ -107,9 +110,15 @@ Vercel builds from GitHub on every push to `main` (`npm run build` runs `prisma 
 - **Import is capped at 2 MB per file** and documents at 3 MB of content, to stay under Vercel's 4.5 MB request limit.
 - **Database TLS is encrypted but the certificate isn't verified** against Supabase's CA.
 
+## Screenshots
+
+All taken on the live site: [sign in](docs/screenshots/1-login.jpg), [dashboard](docs/screenshots/2-dashboard.jpg), [editor](docs/screenshots/3-editor.jpg), [share dialog with roles](docs/screenshots/4-share-dialog.jpg), [read-only view for a viewer](docs/screenshots/5-viewer-read-only.jpg), [document that isn't shared with you](docs/screenshots/6-not-shared-404.jpg), [Word import with notes](docs/screenshots/7-word-import.jpg), [phone](docs/screenshots/8-mobile-editor.jpg).
+
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, data model, access rules, what was cut and what's next
 - [docs/DECISIONS.md](docs/DECISIONS.md): every decision made during the build, with alternatives
 - [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) and [docs/AI_LOG.md](docs/AI_LOG.md): how AI was used, and what it got wrong
 - [docs/PLAN.md](docs/PLAN.md): the plan written before building
+- [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md): outline of the walkthrough video
+- [SUBMISSION.md](SUBMISSION.md): what's included and where

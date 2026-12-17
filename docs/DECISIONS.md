@@ -34,7 +34,7 @@ Every meaningful choice made on my own during the build, with the alternatives a
 
 **Rename and content save are separate endpoints** (`PATCH /documents/[id]` and `PUT /documents/[id]/content`). A first version had one PATCH that accepted either; zod's union then reported "send a title or content" instead of the real problem ("Give the document a title"). Separate endpoints keep validation messages precise, and renaming doesn't need a version.
 
-**`excerpt` column.** The dashboard shows the first lines of each document. Storing a short plain-text excerpt on save means listing documents never loads full content.
+**`excerpt` column.** The dashboard shows the first lines of each document. Storing a short plain-text excerpt on save means listing documents never loads full content. Headings and list items are marked in it (`# `, `• `), so a card can show a miniature of the page rather than a run of text. When that format changed, `scripts/refresh-excerpts.mts` recomputed the stored excerpts without touching `updatedAt`.
 
 **Import converts everything to HTML, then to editor JSON with Tiptap's own parser.** Markdown goes through `marked`, Word through `mammoth`, then `generateJSON` from `@tiptap/html/server` (happy-dom, with scripts, iframes and resource loading off) parses it with the editor schema. One code path for both formats, and anything the editor can't represent (scripts, iframes, `javascript:` links) is dropped by the schema rather than by a hand-written sanitizer. Plain text is turned into paragraphs directly.
 
@@ -49,6 +49,16 @@ Every meaningful choice made on my own during the build, with the alternatives a
 **Details.** `DocumentShare.role` is `VIEWER | EDITOR` with default `EDITOR`, so shares created before the migration kept the edit access they had. The migration is additive, so it was applied to production before deploying the code that uses it, with no downtime. Sharing with someone who already has access changes their role (an upsert), so one endpoint covers "add person" and "change role". Viewers get a read-only editor with no toolbar, a read-only title and a banner saying who to ask for edit access. The server still refuses their writes, which a test checks.
 
 **The demo seed resets sharing on every run** (Ben's *Weekly ops review* is shared with Alice as editor and Chloe as viewer), but never touches document content. That keeps the README's account table true even after reviewers have changed sharing.
+
+## Visual design
+
+**A quiet, paper-like interface with one idea carried throughout: documents look like pages.** Dashboard cards show a miniature of the page, the editor puts the text on a white sheet, the login page shows a stack of sheets and the 404 page shows a locked one. Grey "desk" background, near-black ink, no accent colour beyond what the content needs.
+
+**People have colours, documents don't.** Each person gets a colour from a hash of their email (six colours that pass contrast with white text). It appears on their avatar and as the top edge of documents they own, so "whose is this?" can be answered at a glance in "Shared with me".
+
+**Two typefaces with separate jobs.** Hanken Grotesk for the interface, Literata (a serif designed for long reading on screens) for document text, so the writing reads differently from the controls around it.
+
+**Mobile is supported, not just tolerated.** The editor bar collapses to one row, the toolbar scrolls sideways instead of wrapping into three rows, and the signed-in user's name stays visible.
 
 ## Deployment
 
