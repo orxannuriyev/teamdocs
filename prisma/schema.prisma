@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String          @id @default(uuid()) @db.Uuid
+  email        String          @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  documents    Document[]
+  shares       DocumentShare[]
+}
+
+model Document {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String
+  /// Tiptap (ProseMirror) JSON. Validated against the editor schema before every write.
+  content   Json
+  /// Plain-text opening of the document, so lists never have to load full content.
+  excerpt   String   @default("")
+  /// Incremented on every content save. Used to detect conflicting edits.
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownerId String          @db.Uuid
+  owner   User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  shares  DocumentShare[]
+
+  @@index([ownerId, updatedAt])
+}
+
+/// Grants a user other than the owner access to a document.
+model DocumentShare {
+  documentId String   @db.Uuid
+  userId     String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, userId])
+  @@index([userId])
+}
