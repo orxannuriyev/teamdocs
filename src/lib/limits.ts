@@ -10,6 +10,8 @@ export const MAX_CONTENT_BYTES = 3 * 1024 * 1024;
 
 export const IMPORT_EXTENSIONS = [".docx", ".md", ".txt"] as const;
 
-export const IMPORT_HINT = "Word (.docx), Markdown (.md) or text (.txt), up to 2 MB";
+export const SUPPORTED_FILES = "Word (.docx), Markdown (.md) and plain text (.txt)";
+
+export const IMPORT_HINT = `${SUPPORTED_FILES} files, up to 2 MB`;
 
 export const UNTITLED = "Untitled document";

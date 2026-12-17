@@ -1,0 +1,9 @@
+Meeting notes, December 18
+
+Attendees: Alice, Ben, Chloe
+Location: Room 4
+
+Blank lines separate paragraphs.
+A single line break stays a line break inside the paragraph.
+
+Next meeting: January 8.

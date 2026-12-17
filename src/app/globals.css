@@ -1,26 +1,152 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-desk: #eceff3;
+  --color-sheet: #ffffff;
+  --color-ink: #18212e;
+  --color-muted: #5b6676;
+  --color-rule: #d6dbe2;
+  --color-faint: #f5f7f9;
+  --color-focus: #2563eb;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-note: #fff7e0;
+
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-literata), ui-serif, Georgia, serif;
+
+  --shadow-sheet: 0 1px 2px rgb(24 33 46 / 0.06), 0 4px 16px rgb(24 33 46 / 0.06);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply bg-desk text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="menuitem"] {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Native <dialog> */
+dialog::backdrop {
+  background: rgb(24 33 46 / 0.35);
+}
+dialog[open] {
+  animation: dialog-in 140ms ease-out;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+}
+
+/* Document typography, shared by the editor and the page previews on cards. */
+.doc-body {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+.doc-body > * + * {
+  margin-top: 0.75em;
+}
+.doc-body h1,
+.doc-body h2,
+.doc-body h3 {
+  font-family: var(--font-sans);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.doc-body h1 {
+  font-size: 1.875rem;
+  margin-top: 1.4em;
+}
+.doc-body h2 {
+  font-size: 1.375rem;
+  margin-top: 1.3em;
+}
+.doc-body h3 {
+  font-size: 1.125rem;
+  margin-top: 1.2em;
+}
+.doc-body > :first-child {
+  margin-top: 0;
+}
+.doc-body ul,
+.doc-body ol {
+  padding-left: 1.5em;
+}
+.doc-body ul {
+  list-style: disc;
+}
+.doc-body ol {
+  list-style: decimal;
+}
+.doc-body li > p + * {
+  margin-top: 0.25em;
+}
+.doc-body li + li {
+  margin-top: 0.25em;
+}
+.doc-body blockquote {
+  border-left: 3px solid var(--color-rule);
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+.doc-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  background: var(--color-faint);
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+  padding: 0.05em 0.3em;
+}
+.doc-body pre {
+  background: var(--color-faint);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+.doc-body pre code {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.doc-body a {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+.doc-body hr {
+  border: 0;
+  border-top: 1px solid var(--color-rule);
+  margin: 1.5em 0;
+}
+.doc-body .ProseMirror {
+  outline: none;
+  min-height: 60vh;
+}
+.doc-body .ProseMirror > * + * {
+  margin-top: 0.75em;
+}
+.doc-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: #9aa3b0;
+  float: left;
+  height: 0;
+  pointer-events: none;
 }

@@ -3,7 +3,7 @@ import type { JSONContent } from "@tiptap/core";
 import mammoth from "mammoth";
 import { Marked } from "marked";
 import { documentExtensions } from "@/lib/editor-extensions";
-import { IMPORT_EXTENSIONS, IMPORT_HINT, MAX_TITLE_LENGTH, MAX_UPLOAD_BYTES, UNTITLED } from "@/lib/limits";
+import { IMPORT_EXTENSIONS, MAX_TITLE_LENGTH, MAX_UPLOAD_BYTES, SUPPORTED_FILES, UNTITLED } from "@/lib/limits";
 import { ApiError } from "./errors";
 
 type ImportExtension = (typeof IMPORT_EXTENSIONS)[number];
@@ -37,7 +37,7 @@ function checkFile(file: File): ImportExtension {
     throw new ApiError(
       415,
       "unsupported_file_type",
-      `${file.name} can't be imported. Choose a ${IMPORT_HINT} file.`,
+      `${file.name} can't be imported. You can import ${SUPPORTED_FILES} files.`,
     );
   }
   if (file.size > MAX_UPLOAD_BYTES) {
