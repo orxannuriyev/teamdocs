@@ -5,7 +5,28 @@ import { MAX_CONTENT_BYTES } from "@/lib/limits";
 import { ApiError } from "./errors";
 
 const schema = getSchema(documentExtensions);
-const EXCERPT_LENGTH = 280;
+const EXCERPT_LENGTH = 320;
+
+/**
+ * The opening lines of a document as plain text, one line per block. Headings start with "# "
+ * and list items with "• ", so the dashboard can draw a miniature of the page.
+ */
+export function buildExcerpt(doc: Node) {
+  const lines: string[] = [];
+  let length = 0;
+  doc.descendants((node, _pos, parent) => {
+    if (length >= EXCERPT_LENGTH) return false;
+    if (!node.isTextblock) return true;
+    const text = node.textContent.replace(/\s+/g, " ").trim();
+    if (text) {
+      const prefix = node.type.name === "heading" ? "# " : parent?.type.name === "listItem" ? "• " : "";
+      lines.push(prefix + text);
+      length += text.length;
+    }
+    return false;
+  });
+  return lines.join("\n").slice(0, EXCERPT_LENGTH).toWellFormed();
+}
 
 export const EMPTY_CONTENT: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -41,13 +62,7 @@ export function parseContent(input: unknown): { content: JSONContent; excerpt: s
     const content = doc.toJSON() as JSONContent;
     if (!hasOnlyStorableText(content)) throw new Error("Unsupported characters.");
 
-    const excerpt = doc
-      .textBetween(0, doc.content.size, "\n", " ")
-      .replace(/\n{2,}/g, "\n")
-      .trim()
-      .slice(0, EXCERPT_LENGTH)
-      .toWellFormed();
-    return { content, excerpt };
+    return { content, excerpt: buildExcerpt(doc) };
   } catch {
     throw new ApiError(400, "invalid_content", "The document content isn't in a supported format.");
   }

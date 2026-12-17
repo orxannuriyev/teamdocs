@@ -45,7 +45,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
     <div
       role="toolbar"
       aria-label="Formatting"
-      className="flex flex-wrap items-center gap-0.5 rounded-lg bg-sheet px-1.5 py-1 shadow-sheet ring-1 ring-rule/60"
+      className="flex items-center gap-0.5 overflow-x-auto rounded-lg bg-sheet px-1.5 py-1 shadow-sheet ring-1 ring-rule/60 [scrollbar-width:none] sm:flex-wrap"
     >
       <ToolButton icon={Undo2} label="Undo" keys="Mod+Z" disabled={!active.canUndo} onClick={() => chain().undo().run()} />
       <ToolButton icon={Redo2} label="Redo" keys="Mod+Shift+Z" disabled={!active.canRedo} onClick={() => chain().redo().run()} />
@@ -61,7 +61,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
           if (level === 0) chain().setParagraph().run();
           else chain().setHeading({ level: level as (typeof HEADING_LEVELS)[number] }).run();
         }}
-        className="h-8 rounded-md bg-transparent px-2 text-sm font-medium hover:bg-ink/5"
+        className="h-8 shrink-0 rounded-md bg-transparent px-2 text-sm font-medium hover:bg-ink/5"
       >
         <option value={0}>Normal text</option>
         {HEADING_LEVELS.map((level) => (
@@ -135,7 +135,7 @@ function ToolButton({
       disabled={disabled}
       onMouseDown={(event) => event.preventDefault()} // Keep the editor's selection.
       onClick={onClick}
-      className={`grid size-8 place-items-center rounded-md transition-colors disabled:opacity-35 ${
+      className={`grid size-8 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-35 ${
         active ? "bg-ink text-white" : "text-ink hover:bg-ink/5"
       }`}
     >
@@ -145,5 +145,5 @@ function ToolButton({
 }
 
 function Divider() {
-  return <span aria-hidden className="mx-1 h-5 w-px bg-rule" />;
+  return <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-rule" />;
 }

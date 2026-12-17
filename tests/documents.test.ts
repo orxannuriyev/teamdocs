@@ -71,7 +71,7 @@ describe("documents", () => {
     };
     expect((await save(id, content)).body.document.version).toBe(2);
     expect((await call(documentRoute.GET, { id })).body.document.content).toEqual(content);
-    expect((await call(documentsRoute.GET, {})).body.owned[0].excerpt).toBe("Agenda\nBold and underlined");
+    expect((await call(documentsRoute.GET, {})).body.owned[0].excerpt).toBe("# Agenda\n• Bold and underlined");
   });
 
   it("refuse a save based on an outdated version and keep the newer content", async () => {

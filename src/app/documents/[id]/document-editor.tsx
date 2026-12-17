@@ -59,33 +59,34 @@ export function DocumentEditor({ document }: { document: DocumentDetail }) {
   return (
     <>
       <div className="sticky top-14 z-10 border-b border-rule bg-desk/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
           <Link
             href="/documents"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-muted hover:bg-ink/5 hover:text-ink"
+            aria-label="Back to documents"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-muted hover:bg-ink/5 hover:text-ink"
           >
             <ArrowLeft className="size-4" aria-hidden />
-            Documents
+            <span className="hidden sm:inline">Documents</span>
           </Link>
           <TitleField documentId={document.id} initialTitle={document.title} readOnly={!canEdit} />
           {canEdit ? (
             <SaveIndicator state={state} onRetry={() => void retry()} />
           ) : (
             <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted">
-              <Eye className="size-4" aria-hidden /> View only
+              <Eye className="size-4" aria-hidden /> <span className="hidden sm:inline">View only</span>
             </span>
           )}
-          <Button onClick={() => setSharing(true)}>
+          <Button onClick={() => setSharing(true)} className="shrink-0 px-2.5 sm:px-3.5" aria-label={isOwner ? "Share" : "See who has access"}>
             <Share2 className="size-4" aria-hidden />
-            {isOwner ? "Share" : "Access"}
+            <span className="hidden sm:inline">{isOwner ? "Share" : "Access"}</span>
           </Button>
         </div>
         {canEdit && (
-          <div className="mx-auto max-w-6xl px-4 pb-2.5 sm:px-6">{editor && <Toolbar editor={editor} />}</div>
+          <div className="mx-auto max-w-6xl px-3 pb-2 sm:px-6 sm:pb-2.5">{editor && <Toolbar editor={editor} />}</div>
         )}
       </div>
 
-      <main className="flex-1 px-3 py-8 sm:px-6">
+      <main className="flex-1 px-2 py-4 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-[52rem] space-y-3">
           {!isOwner && (
             <p className="flex items-center gap-2.5 rounded-lg bg-sheet/70 px-4 py-2.5 text-sm">
@@ -120,7 +121,7 @@ export function DocumentEditor({ document }: { document: DocumentDetail }) {
             </Banner>
           )}
 
-          <article className="doc-body min-h-[70vh] rounded-sm bg-sheet px-6 py-10 shadow-sheet sm:px-16 sm:py-16">
+          <article className="doc-body min-h-[70vh] rounded-sm bg-sheet px-5 py-8 shadow-sheet sm:px-16 sm:py-16">
             {editor ? <EditorContent editor={editor} /> : <EditorSkeleton />}
           </article>
         </div>
@@ -175,7 +176,7 @@ function TitleField({
   }
 
   return (
-    <div className="flex min-w-48 flex-1 items-center gap-2">
+    <div className="flex min-w-0 flex-1 items-center gap-2">
       <label htmlFor="document-title" className="sr-only">
         Document title
       </label>
@@ -209,7 +210,12 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: () => vo
           <Check className="size-4" aria-hidden /> Saved
         </>
       )}
-      {state.status === "unsaved" && "Unsaved changes"}
+      {state.status === "unsaved" && (
+        <>
+          <span className="hidden sm:inline">Unsaved changes</span>
+          <span className="sm:hidden">Edited</span>
+        </>
+      )}
       {state.status === "saving" && (
         <>
           <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Saving…

@@ -135,14 +135,17 @@ function DocumentCard({ document, onAction }: { document: DocumentSummary; onAct
     <li className="group relative">
       <Link
         href={`/documents/${document.id}`}
-        className="block overflow-hidden rounded-lg bg-sheet shadow-sheet ring-1 ring-rule/60 transition-shadow hover:ring-2 hover:ring-ink/20"
+        className="block overflow-hidden rounded-lg bg-sheet shadow-sheet ring-1 ring-rule/60 transition-shadow hover:shadow-lg hover:ring-ink/25"
       >
         {/* A miniature of the page itself, edged in the owner's colour. */}
-        <div className="relative h-36 border-b border-rule px-4 pt-3.5" style={{ borderTop: `3px solid ${ownerColor}` }}>
-          <p className="line-clamp-6 font-serif text-[0.6875rem] leading-[1.55] whitespace-pre-line text-ink/70">
-            {document.excerpt || "Empty document"}
-          </p>
-          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-sheet" />
+        <div
+          className="relative h-36 overflow-hidden border-b border-rule bg-desk/70 px-4 pt-3.5"
+          style={{ borderTop: `3px solid ${ownerColor}` }}
+        >
+          <div className="h-full rounded-t-[3px] bg-sheet px-4 pt-3 shadow-[0_1px_3px_rgb(24_33_46/0.08)] ring-1 ring-rule/50">
+            <PagePreview excerpt={document.excerpt} />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-sheet/90" />
         </div>
         <div className="px-4 pt-3 pb-3.5">
           <h3 className="truncate pr-7 text-sm font-semibold">{document.title}</h3>
@@ -174,6 +177,28 @@ function DocumentCard({ document, onAction }: { document: DocumentSummary; onAct
       </Link>
       <CardMenu document={document} onAction={onAction} />
     </li>
+  );
+}
+
+/** Draws the excerpt like a tiny page: headings bold, list items with bullets. */
+function PagePreview({ excerpt }: { excerpt: string }) {
+  if (!excerpt) return <p className="font-serif text-[0.6875rem] text-muted italic">Empty document</p>;
+  return (
+    <div aria-hidden className="space-y-1 font-serif text-[0.6875rem] leading-[1.5] text-ink/75">
+      {excerpt.split("\n").map((line, index) =>
+        line.startsWith("# ") ? (
+          <p key={index} className={`font-sans font-bold text-ink ${index === 0 ? "text-[0.8125rem]" : "pt-0.5"}`}>
+            {line.slice(2)}
+          </p>
+        ) : line.startsWith("• ") ? (
+          <p key={index} className="relative pl-3 before:absolute before:left-0.5 before:content-['•']">
+            {line.slice(2)}
+          </p>
+        ) : (
+          <p key={index}>{line}</p>
+        ),
+      )}
+    </div>
   );
 }
 

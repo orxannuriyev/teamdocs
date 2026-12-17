@@ -71,7 +71,7 @@ export function LoginForm({ demoUsers, demoPassword }: { demoUsers: DemoUser[]; 
         </Button>
       </form>
 
-      <section className="mt-6" aria-labelledby="demo-heading">
+      <section className="mt-6 px-1" aria-labelledby="demo-heading">
         <h2 id="demo-heading" className="text-sm font-semibold">
           Demo accounts
         </h2>
@@ -90,7 +90,7 @@ export function LoginForm({ demoUsers, demoPassword }: { demoUsers: DemoUser[]; 
                   setPassword(demoPassword);
                   void signIn({ email: user.email, password: demoPassword });
                 }}
-                className="flex w-full items-center gap-3 rounded-lg bg-sheet/70 px-3 py-2.5 text-left hover:bg-sheet"
+                className="flex w-full items-center gap-3 rounded-lg bg-sheet/70 px-3 py-2.5 text-left ring-1 ring-transparent transition-colors hover:bg-sheet hover:ring-rule"
               >
                 <Avatar person={user} />
                 <span className="leading-tight">

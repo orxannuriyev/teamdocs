@@ -129,7 +129,16 @@ export function ShareDialog({
 
       <h3 className="mb-2 text-sm font-semibold">People with access</h3>
       {!shares ? (
-        <p className="py-3 text-sm text-muted">{error ? "" : "Loading…"}</p>
+        !error && (
+          <ul aria-label="Loading people with access" className="divide-y divide-rule">
+            {[0, 1].map((row) => (
+              <li key={row} className="flex items-center gap-3 py-2.5">
+                <span className="size-8 animate-pulse rounded-full bg-faint motion-reduce:animate-none" />
+                <span className="h-3.5 w-40 animate-pulse rounded bg-faint motion-reduce:animate-none" />
+              </li>
+            ))}
+          </ul>
+        )
       ) : (
         <ul className="divide-y divide-rule">
           <PersonRow person={shares.owner} detail="Owner" />
