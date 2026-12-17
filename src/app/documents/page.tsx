@@ -13,7 +13,7 @@ export default async function DocumentsPage() {
   return (
     <>
       <AppHeader user={user} />
-      <DocumentsView user={user} lists={lists} />
+      <DocumentsView lists={lists} />
     </>
   );
 }

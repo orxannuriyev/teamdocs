@@ -13,11 +13,11 @@ import { api, ApiRequestError } from "@/lib/api-client";
 import { formatEdited } from "@/lib/format";
 import { IMPORT_HINT, MAX_TITLE_LENGTH } from "@/lib/limits";
 import { firstName, personColor } from "@/lib/people";
-import type { DocumentLists, DocumentSummary, Person } from "@/lib/types";
+import type { DocumentLists, DocumentSummary } from "@/lib/types";
 
 type Action = { kind: "rename" | "share" | "delete"; document: DocumentSummary } | null;
 
-export function DocumentsView({ user, lists }: { user: Person; lists: DocumentLists }) {
+export function DocumentsView({ lists }: { lists: DocumentLists }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState<ImportStatus>(null);
@@ -74,7 +74,7 @@ export function DocumentsView({ user, lists }: { user: Person; lists: DocumentLi
             You haven&apos;t created any documents yet. Start a new one, or import a file you already have.
           </Empty>
         ) : (
-          <CardGrid documents={lists.owned} user={user} onAction={setAction} />
+          <CardGrid documents={lists.owned} onAction={setAction} />
         )}
       </Section>
 
@@ -82,7 +82,7 @@ export function DocumentsView({ user, lists }: { user: Person; lists: DocumentLi
         {lists.shared.length === 0 ? (
           <Empty>Nothing yet. When someone shares a document with you, it shows up here.</Empty>
         ) : (
-          <CardGrid documents={lists.shared} user={user} onAction={setAction} />
+          <CardGrid documents={lists.shared} onAction={setAction} />
         )}
       </Section>
 
@@ -92,7 +92,7 @@ export function DocumentsView({ user, lists }: { user: Person; lists: DocumentLi
         <ShareDialog
           documentId={action.document.id}
           title={action.document.title}
-          isOwner={action.document.owner.id === user.id}
+          isOwner={action.document.role === "owner"}
           onClose={() => setAction(null)}
           onChange={() => router.refresh()}
         />
@@ -117,34 +117,19 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-dashed border-rule px-5 py-8 text-sm text-muted">{children}</p>;
 }
 
-function CardGrid({
-  documents,
-  user,
-  onAction,
-}: {
-  documents: DocumentSummary[];
-  user: Person;
-  onAction: (action: Action) => void;
-}) {
+function CardGrid({ documents, onAction }: { documents: DocumentSummary[]; onAction: (action: Action) => void }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-5">
       {documents.map((document) => (
-        <DocumentCard key={document.id} document={document} isOwner={document.owner.id === user.id} onAction={onAction} />
+        <DocumentCard key={document.id} document={document} onAction={onAction} />
       ))}
     </ul>
   );
 }
 
-function DocumentCard({
-  document,
-  isOwner,
-  onAction,
-}: {
-  document: DocumentSummary;
-  isOwner: boolean;
-  onAction: (action: Action) => void;
-}) {
+function DocumentCard({ document, onAction }: { document: DocumentSummary; onAction: (action: Action) => void }) {
   const ownerColor = personColor(document.owner.email);
+  const isOwner = document.role === "owner";
 
   return (
     <li className="group relative">
@@ -178,14 +163,16 @@ function DocumentCard({
                 <span className="rounded-full border border-ink/30 px-2 py-0.5 font-semibold">Shared</span>
                 <span className="flex min-w-0 items-center gap-1.5 text-muted">
                   <Avatar person={document.owner} size="sm" />
-                  <span className="truncate">by {firstName(document.owner.name)}</span>
+                  <span className="truncate">
+                    from {firstName(document.owner.name)}, {document.role === "viewer" ? "view only" : "can edit"}
+                  </span>
                 </span>
               </>
             )}
           </div>
         </div>
       </Link>
-      <CardMenu document={document} isOwner={isOwner} onAction={onAction} />
+      <CardMenu document={document} onAction={onAction} />
     </li>
   );
 }
@@ -200,15 +187,8 @@ function OpeningHint() {
   ) : null;
 }
 
-function CardMenu({
-  document,
-  isOwner,
-  onAction,
-}: {
-  document: DocumentSummary;
-  isOwner: boolean;
-  onAction: (action: Action) => void;
-}) {
+function CardMenu({ document, onAction }: { document: DocumentSummary; onAction: (action: Action) => void }) {
+  const isOwner = document.role === "owner";
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
 
@@ -228,7 +208,7 @@ function CardMenu({
   }, [open]);
 
   const items: { kind: NonNullable<Action>["kind"]; label: string }[] = [
-    { kind: "rename", label: "Rename" },
+    ...(document.role !== "viewer" ? [{ kind: "rename" as const, label: "Rename" }] : []),
     { kind: "share", label: isOwner ? "Share" : "See who has access" },
     ...(isOwner ? [{ kind: "delete" as const, label: "Delete" }] : []),
   ];

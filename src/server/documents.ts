@@ -1,21 +1,27 @@
 import { z } from "zod";
 import type { JSONContent } from "@tiptap/core";
 import { MAX_TITLE_LENGTH } from "@/lib/limits";
-import type { DocumentDetail, DocumentLists, ShareList } from "@/lib/types";
+import type { DocumentDetail, DocumentLists, Role, ShareList, ShareRoleName } from "@/lib/types";
+import { ShareRole } from "@/generated/prisma/client";
 import { isStorableText, parseContent } from "./content";
 import { db } from "./db";
 import { ApiError, documentNotFound, forbidden } from "./errors";
 
 const personFields = { select: { id: true, name: true, email: true } } as const;
 
-const summaryFields = {
-  id: true,
-  title: true,
-  excerpt: true,
-  updatedAt: true,
-  owner: personFields,
-  _count: { select: { shares: true } },
-} as const;
+const summaryFields = (userId: string) =>
+  ({
+    id: true,
+    title: true,
+    excerpt: true,
+    updatedAt: true,
+    owner: personFields,
+    shares: { where: { userId }, select: { role: true } },
+    _count: { select: { shares: true } },
+  }) as const;
+
+export const toRoleName = (role: ShareRole): ShareRoleName => (role === ShareRole.EDITOR ? "editor" : "viewer");
+export const fromRoleName = (role: ShareRoleName) => (role === "editor" ? ShareRole.EDITOR : ShareRole.VIEWER);
 
 export const titleSchema = z
   .string()
@@ -31,6 +37,7 @@ export type Access = "read" | "write" | "owner";
  * The single authorization check for documents. Every read or write of a document or its
  * sharing settings goes through here.
  *
+ * - Owner: everything. Editor: read and write. Viewer: read only.
  * - No access at all: 404, so strangers can't find out which documents exist.
  * - Some access, but not enough: 403.
  */
@@ -39,17 +46,21 @@ export async function getDocumentForUser(userId: string, documentId: string, req
 
   const document = await db.document.findUnique({
     where: { id: documentId },
-    include: { owner: personFields, shares: { where: { userId } } },
+    include: { owner: personFields, shares: { where: { userId }, select: { role: true } } },
   });
   if (!document) throw documentNotFound();
 
-  const isOwner = document.ownerId === userId;
-  const isShared = document.shares.length > 0;
-  if (!isOwner && !isShared) throw documentNotFound();
-  if (required === "owner" && !isOwner) {
+  const share = document.shares[0];
+  const role: Role | null = document.ownerId === userId ? "owner" : share ? toRoleName(share.role) : null;
+  if (!role) throw documentNotFound();
+
+  if (required === "owner" && role !== "owner") {
     throw forbidden("Only the document's owner can do this.");
   }
-  return { ...document, isOwner };
+  if (required === "write" && role === "viewer") {
+    throw forbidden("You can view this document but not edit it.");
+  }
+  return { ...document, role };
 }
 
 type AuthorizedDocument = Awaited<ReturnType<typeof getDocumentForUser>>;
@@ -62,7 +73,7 @@ export function toDocumentDetail(document: AuthorizedDocument): DocumentDetail {
     version: document.version,
     updatedAt: document.updatedAt.toISOString(),
     owner: document.owner,
-    isOwner: document.isOwner,
+    role: document.role,
   };
 }
 
@@ -70,19 +81,20 @@ export async function listDocuments(userId: string): Promise<DocumentLists> {
   const [owned, shared] = await Promise.all([
     db.document.findMany({
       where: { ownerId: userId },
-      select: summaryFields,
+      select: summaryFields(userId),
       orderBy: { updatedAt: "desc" },
     }),
     db.document.findMany({
       where: { shares: { some: { userId } } },
-      select: summaryFields,
+      select: summaryFields(userId),
       orderBy: { updatedAt: "desc" },
     }),
   ]);
 
-  const toSummary = ({ _count, updatedAt, ...rest }: (typeof owned)[number]) => ({
+  const toSummary = ({ _count, updatedAt, shares, ...rest }: (typeof owned)[number]) => ({
     ...rest,
     updatedAt: updatedAt.toISOString(),
+    role: shares[0] ? toRoleName(shares[0].role) : ("owner" as const),
     shareCount: _count.shares,
   });
   return { owned: owned.map(toSummary), shared: shared.map(toSummary) };
@@ -131,13 +143,17 @@ export async function saveContent(documentId: string, input: unknown, baseVersio
 export async function listShares(document: AuthorizedDocument): Promise<ShareList> {
   const shares = await db.documentShare.findMany({
     where: { documentId: document.id },
-    select: { user: personFields },
+    select: { user: personFields, role: true },
     orderBy: { createdAt: "asc" },
   });
-  return { owner: document.owner, people: shares.map((share) => share.user) };
+  return {
+    owner: document.owner,
+    people: shares.map(({ user, role }) => ({ ...user, role: toRoleName(role) })),
+  };
 }
 
-export async function shareDocument(document: AuthorizedDocument, email: string) {
+/** Gives someone access, or changes the role of someone who already has it. */
+export async function shareDocument(document: AuthorizedDocument, email: string, roleName: ShareRoleName) {
   const person = await db.user.findUnique({ where: { email }, ...personFields });
   if (!person) {
     throw new ApiError(404, "user_not_found", `Nobody here uses ${email}. Check the address.`);
@@ -145,13 +161,13 @@ export async function shareDocument(document: AuthorizedDocument, email: string)
   if (person.id === document.ownerId) {
     throw new ApiError(400, "already_owner", "You already own this document.");
   }
-  // Sharing twice with the same person is harmless.
+  const role = fromRoleName(roleName);
   await db.documentShare.upsert({
     where: { documentId_userId: { documentId: document.id, userId: person.id } },
-    create: { documentId: document.id, userId: person.id },
-    update: {},
+    create: { documentId: document.id, userId: person.id, role },
+    update: { role },
   });
-  return person;
+  return { ...person, role: roleName };
 }
 
 export async function unshareDocument(documentId: string, userId: string) {

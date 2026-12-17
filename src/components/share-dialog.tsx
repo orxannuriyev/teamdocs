@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiRequestError } from "@/lib/api-client";
 import { firstName } from "@/lib/people";
-import type { Person, ShareList } from "@/lib/types";
+import type { Person, ShareList, ShareRoleName } from "@/lib/types";
 import { Avatar } from "./avatar";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
@@ -28,6 +28,7 @@ export function ShareDialog({
   const [shares, setShares] = useState<ShareList | null>(null);
   const [everyone, setEveryone] = useState<Person[]>([]);
   const [email, setEmail] = useState("");
+  const [newRole, setNewRole] = useState<ShareRoleName>("editor");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -48,17 +49,22 @@ export function ShareDialog({
     void reload();
   }, [reload]);
 
-  async function share(address: string) {
+  /** Gives access, or changes the role of someone who already has it. */
+  async function share(address: string, role: ShareRoleName) {
     setBusy(address);
     setError(null);
     setNotice(null);
     try {
       const { person } = await api<{ person: Person }>(`/api/documents/${documentId}/shares`, {
         method: "POST",
-        json: { email: address },
+        json: { email: address, role },
       });
       setEmail("");
-      setNotice(`${person.name} can now open and edit this document.`);
+      setNotice(
+        role === "editor"
+          ? `${person.name} can now open and edit this document.`
+          : `${person.name} can now open this document, but not edit it.`,
+      );
       await reload();
       onChange?.();
     } catch (caught) {
@@ -86,7 +92,7 @@ export function ShareDialog({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (email.trim()) void share(email.trim());
+    if (email.trim()) void share(email.trim(), newRole);
   }
 
   const withAccess = new Set(shares?.people.map((person) => person.id));
@@ -108,6 +114,7 @@ export function ShareDialog({
               placeholder="name@company.com"
               className="h-9 min-w-0 flex-1 rounded-md border border-rule px-3 text-sm"
             />
+            <RoleSelect label="Access for new people" value={newRole} onChange={setNewRole} />
             <Button type="submit" variant="primary" disabled={!email.trim() || busy !== null}>
               Share
             </Button>
@@ -126,33 +133,50 @@ export function ShareDialog({
       ) : (
         <ul className="divide-y divide-rule">
           <PersonRow person={shares.owner} detail="Owner" />
-          {shares.people.map((person) => (
-            <PersonRow
-              key={person.id}
-              person={person}
-              detail="Can edit"
-              action={
-                isOwner && (
-                  <Button variant="ghost" className="h-8 px-2.5 !text-danger" disabled={busy !== null} onClick={() => unshare(person)}>
-                    {busy === person.id ? "Removing…" : "Remove"}
-                  </Button>
-                )
-              }
-            />
-          ))}
+          {shares.people.map((person) =>
+            isOwner ? (
+              <PersonRow
+                key={person.id}
+                person={person}
+                action={
+                  <>
+                    <RoleSelect
+                      label={`Access for ${person.name}`}
+                      value={person.role}
+                      disabled={busy !== null}
+                      onChange={(role) => void share(person.email, role)}
+                    />
+                    <Button
+                      variant="ghost"
+                      className="h-8 px-2.5 !text-danger"
+                      disabled={busy !== null}
+                      onClick={() => unshare(person)}
+                    >
+                      {busy === person.id ? "Removing…" : "Remove"}
+                    </Button>
+                  </>
+                }
+              />
+            ) : (
+              <PersonRow key={person.id} person={person} detail={ROLE_LABELS[person.role]} />
+            ),
+          )}
         </ul>
       )}
 
       {isOwner && suggestions.length > 0 && (
         <>
-          <h3 className="mt-5 mb-2 text-sm font-semibold">Others on your team</h3>
+          <h3 className="mt-5 mb-2 text-sm font-semibold">
+            Others on your team{" "}
+            <span className="font-normal text-muted">(shared as “{ROLE_LABELS[newRole].toLowerCase()}”)</span>
+          </h3>
           <ul className="divide-y divide-rule">
             {suggestions.map((person) => (
               <PersonRow
                 key={person.id}
                 person={person}
                 action={
-                  <Button className="h-8 px-2.5" disabled={busy !== null} onClick={() => share(person.email)}>
+                  <Button className="h-8 px-2.5" disabled={busy !== null} onClick={() => share(person.email, newRole)}>
                     {busy === person.email ? "Sharing…" : "Share"}
                   </Button>
                 }
@@ -166,6 +190,36 @@ export function ShareDialog({
         <p className="mt-4 text-sm text-muted">Only {firstName(shares.owner.name)} can change who has access.</p>
       )}
     </Dialog>
+  );
+}
+
+const ROLE_LABELS: Record<ShareRoleName, string> = { editor: "Can edit", viewer: "Can view" };
+
+function RoleSelect({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: ShareRoleName;
+  onChange: (role: ShareRoleName) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value as ShareRoleName)}
+      className="h-9 rounded-md border border-rule bg-sheet px-2 text-sm"
+    >
+      {Object.entries(ROLE_LABELS).map(([role, text]) => (
+        <option key={role} value={role}>
+          {text}
+        </option>
+      ))}
+    </select>
   );
 }
 

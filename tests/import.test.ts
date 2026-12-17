@@ -131,7 +131,7 @@ describe("upload endpoint", () => {
     expect(status).toBe(201);
 
     const opened = await call(documentRoute.GET, { id: body.document.id });
-    expect(opened.body.document).toMatchObject({ title: "Plan", isOwner: true });
+    expect(opened.body.document).toMatchObject({ title: "Plan", role: "owner" });
     expect(outline(opened.body.document.content)).toBe("h1(Hello)");
   });
 

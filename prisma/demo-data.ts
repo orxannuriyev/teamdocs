@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import type { ShareRole } from "../src/generated/prisma/client";
 
 /** Demo accounts are deliberately public: they are listed in the README and on the login page. */
 export { DEMO_PASSWORD, DEMO_USERS } from "../src/lib/demo-accounts";
@@ -20,12 +21,20 @@ const list = (type: "bulletList" | "orderedList", ...items: JSONContent[][]): JS
 });
 const doc = (...content: JSONContent[]): JSONContent => ({ type: "doc", content });
 
+type DemoDocument = {
+  id: string;
+  owner: string;
+  sharedWith: { email: string; role: ShareRole }[];
+  title: string;
+  content: JSONContent;
+};
+
 /** Fixed ids let the seed run again without duplicating documents or undoing anyone's edits. */
-export const DEMO_DOCUMENTS = [
+export const DEMO_DOCUMENTS: DemoDocument[] = [
   {
     id: "a1a1a1a1-0000-4000-8000-000000000001",
     owner: "alice@teamdocs.example",
-    sharedWith: ["ben@teamdocs.example"],
+    sharedWith: [{ email: "ben@teamdocs.example", role: "EDITOR" }],
     title: "Customer portal launch plan",
     content: doc(
       h(1, "Customer portal launch plan"),
@@ -69,11 +78,15 @@ export const DEMO_DOCUMENTS = [
   {
     id: "b2b2b2b2-0000-4000-8000-000000000001",
     owner: "ben@teamdocs.example",
-    sharedWith: ["alice@teamdocs.example", "chloe@teamdocs.example"],
+    sharedWith: [
+      { email: "alice@teamdocs.example", role: "EDITOR" },
+      { email: "chloe@teamdocs.example", role: "VIEWER" },
+    ],
     title: "Weekly ops review",
     content: doc(
       h(1, "Weekly ops review"),
       p(text("Add your line before Thursday noon. Keep it to one sentence each.")),
+      p(text("Alice can edit this page. Chloe can only read it.", "italic")),
       h(2, "This week"),
       list(
         "bulletList",

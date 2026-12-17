@@ -19,8 +19,8 @@ export async function createTestDocument(ownerId: string, title = "Plan") {
   return createDocument(ownerId, title, EMPTY_CONTENT);
 }
 
-export async function share(documentId: string, userId: string) {
-  await db.documentShare.create({ data: { documentId, userId } });
+export async function share(documentId: string, userId: string, role: "EDITOR" | "VIEWER" = "EDITOR") {
+  await db.documentShare.create({ data: { documentId, userId, role } });
 }
 
 type Handler<P> = (request: Request, context: { params: Promise<P> }) => Promise<Response>;

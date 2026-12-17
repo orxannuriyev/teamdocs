@@ -28,16 +28,15 @@ async function seed() {
   };
 
   for (const { id, owner, sharedWith, title, content } of DEMO_DOCUMENTS) {
-    if (await db.document.findUnique({ where: { id }, select: { id: true } })) continue;
-    await db.document.create({
-      data: {
-        id,
-        title,
-        ...parseContent(content),
-        ownerId: idOf(owner),
-        shares: { create: sharedWith.map((email) => ({ userId: idOf(email) })) },
-      },
-    });
+    // Create missing demo documents, but never overwrite edits made to existing ones.
+    if (!(await db.document.findUnique({ where: { id }, select: { id: true } }))) {
+      await db.document.create({ data: { id, title, ...parseContent(content), ownerId: idOf(owner) } });
+    }
+    // Demo sharing is reset to its documented state on every run.
+    for (const { email, role } of sharedWith) {
+      const key = { documentId: id, userId: idOf(email) };
+      await db.documentShare.upsert({ where: { documentId_userId: key }, create: { ...key, role }, update: { role } });
+    }
   }
   console.log(`Seeded ${DEMO_USERS.length} users and up to ${DEMO_DOCUMENTS.length} documents.`);
 }

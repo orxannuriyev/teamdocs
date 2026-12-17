@@ -2,7 +2,7 @@
 
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { AlertTriangle, ArrowLeft, Check, CloudOff, Loader2, Share2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CloudOff, Eye, Loader2, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { Avatar } from "@/components/avatar";
@@ -20,10 +20,13 @@ export function DocumentEditor({ document }: { document: DocumentDetail }) {
   const { state, schedule, retry, overwrite, reset } = useAutosave(document.id, document.version);
   const [sharing, setSharing] = useState(false);
   const [resolving, setResolving] = useState(false);
+  const isOwner = document.role === "owner";
+  const canEdit = document.role !== "viewer";
 
   const editor = useEditor({
-    extensions: [...documentExtensions, Placeholder.configure({ placeholder: "Start writing…" })],
+    extensions: [...documentExtensions, Placeholder.configure({ placeholder: canEdit ? "Start writing…" : "" })],
     content: document.content,
+    editable: canEdit,
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "ProseMirror", "aria-label": "Document text" },
@@ -64,24 +67,34 @@ export function DocumentEditor({ document }: { document: DocumentDetail }) {
             <ArrowLeft className="size-4" aria-hidden />
             Documents
           </Link>
-          <TitleField documentId={document.id} initialTitle={document.title} />
-          <SaveIndicator state={state} onRetry={() => void retry()} />
+          <TitleField documentId={document.id} initialTitle={document.title} readOnly={!canEdit} />
+          {canEdit ? (
+            <SaveIndicator state={state} onRetry={() => void retry()} />
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted">
+              <Eye className="size-4" aria-hidden /> View only
+            </span>
+          )}
           <Button onClick={() => setSharing(true)}>
             <Share2 className="size-4" aria-hidden />
-            {document.isOwner ? "Share" : "Access"}
+            {isOwner ? "Share" : "Access"}
           </Button>
         </div>
-        <div className="mx-auto max-w-6xl px-4 pb-2.5 sm:px-6">{editor && <Toolbar editor={editor} />}</div>
+        {canEdit && (
+          <div className="mx-auto max-w-6xl px-4 pb-2.5 sm:px-6">{editor && <Toolbar editor={editor} />}</div>
+        )}
       </div>
 
       <main className="flex-1 px-3 py-8 sm:px-6">
         <div className="mx-auto max-w-[52rem] space-y-3">
-          {!document.isOwner && (
+          {!isOwner && (
             <p className="flex items-center gap-2.5 rounded-lg bg-sheet/70 px-4 py-2.5 text-sm">
               <Avatar person={document.owner} size="sm" />
               <span>
-                <strong>{document.owner.name}</strong> shared this with you. You can edit it; only{" "}
-                {firstName(document.owner.name)} can share or delete it.
+                <strong>{document.owner.name}</strong> shared this with you.{" "}
+                {canEdit
+                  ? `You can edit it; only ${firstName(document.owner.name)} can share or delete it.`
+                  : `You can read it but not edit it. Ask ${firstName(document.owner.name)} if you need to make changes.`}
               </span>
             </p>
           )}
@@ -118,14 +131,22 @@ export function DocumentEditor({ document }: { document: DocumentDetail }) {
           onClose={() => setSharing(false)}
           documentId={document.id}
           title={document.title}
-          isOwner={document.isOwner}
+          isOwner={isOwner}
         />
       )}
     </>
   );
 }
 
-function TitleField({ documentId, initialTitle }: { documentId: string; initialTitle: string }) {
+function TitleField({
+  documentId,
+  initialTitle,
+  readOnly,
+}: {
+  documentId: string;
+  initialTitle: string;
+  readOnly: boolean;
+}) {
   const [saved, setSaved] = useState(initialTitle);
   const [title, setTitle] = useState(initialTitle);
   const [error, setError] = useState<string | null>(null);
@@ -161,11 +182,14 @@ function TitleField({ documentId, initialTitle }: { documentId: string; initialT
       <input
         id="document-title"
         value={title}
+        readOnly={readOnly}
         maxLength={MAX_TITLE_LENGTH}
         onChange={(event) => setTitle(event.target.value)}
-        onBlur={commit}
+        onBlur={readOnly ? undefined : commit}
         onKeyDown={onKeyDown}
-        className="h-9 min-w-0 flex-1 truncate rounded-md bg-transparent px-2 text-lg font-bold tracking-tight hover:bg-ink/5 focus:bg-sheet"
+        className={`h-9 min-w-0 flex-1 truncate rounded-md bg-transparent px-2 text-lg font-bold tracking-tight ${
+          readOnly ? "" : "hover:bg-ink/5 focus:bg-sheet"
+        }`}
       />
       {error && (
         <span role="alert" className="text-sm text-danger">
