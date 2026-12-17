@@ -26,7 +26,7 @@ Every meaningful choice made on my own during the build, with the alternatives a
 
 **Authorization in one function: `getDocumentForUser(userId, documentId, required)`.** `required` is `read`, `write` or `owner`. Every route that touches a document, its content or its shares calls it first; pages call it too. No access at all returns 404 (the same body as a document that doesn't exist, and as a malformed id), so ids can't be probed. Access that isn't enough (a collaborator trying to delete or share) returns 403, because they already know the document exists.
 
-**Shared users can edit and rename; only the owner can share, unshare or delete.** That is the simplest reading of "grant another user access" for a collaborative editor. Viewer/editor roles are the planned stretch feature.
+**Only the owner can share, unshare or delete.** Editors can also rename, since renaming is part of editing in most document tools.
 
 **Content is validated against the editor's own schema on the server.** The browser editor, the server and the importer build their ProseMirror schema from one extension list (`src/lib/editor-extensions.ts`). On every save the server runs `Node.fromJSON(schema, json).check()` and stores the normalized result, so the database can only ever hold documents the editor can open. A zod schema for recursive Tiptap JSON would be weaker and duplicate the schema. The same step rejects NUL characters and unpaired surrogates, which Postgres `jsonb` refuses with a 500 otherwise.
 
@@ -41,6 +41,22 @@ Every meaningful choice made on my own during the build, with the alternatives a
 **Import details.** Mammoth ignores underline by default, so the style map adds `u => u`. Heading levels 4–6 become level 3 (the editor has three). Images are dropped and tables become one paragraph per cell; the user is told about both after importing. Markdown task lists keep their state as ☑/☐ text. UTF-16 text files (Windows Notepad) are decoded; other non-UTF-8 or binary files are rejected with a message.
 
 **Limits: 2 MB per upload, 3 MB of stored content.** Vercel rejects request bodies over 4.5 MB with its own error page, so our limits sit below that and give a clear message instead. The content limit also has to fit in a single save request.
+
+## Stretch feature: viewer and editor roles
+
+**Chosen over Markdown/PDF export, version history and presence.** The access model is the part of the brief that's checked hardest ("enforced on the server for every read and write"), so the stretch went into deepening it. Because every route already goes through `getDocumentForUser`, roles were one enum column, one extra check (`write` + viewer → 403) and UI changes. The access-matrix tests grew a viewer column, so every operation is tested for every role. Export would have been the next choice (small and self-contained); version history and presence each needed more than the remaining time could cover well.
+
+**Details.** `DocumentShare.role` is `VIEWER | EDITOR` with default `EDITOR`, so shares created before the migration kept the edit access they had. The migration is additive, so it was applied to production before deploying the code that uses it, with no downtime. Sharing with someone who already has access changes their role (an upsert), so one endpoint covers "add person" and "change role". Viewers get a read-only editor with no toolbar, a read-only title and a banner saying who to ask for edit access. The server still refuses their writes, which a test checks.
+
+**The demo seed resets sharing on every run** (Ben's *Weekly ops review* is shared with Alice as editor and Chloe as viewer), but never touches document content. That keeps the README's account table true even after reviewers have changed sharing.
+
+## Deployment
+
+**Vercel's Git integration instead of the CLI.** Linking the GitHub repo means every push to `main` deploys, with no local Vercel login. Migrations are applied from a developer machine (`npm run db:migrate`) rather than in the Vercel build, so a failed build can't leave the database half-migrated, and migrations are reviewed before they run against production.
+
+**Environment variables were added through the Vercel dashboard as Secret variables, not through the Vercel API.** The Vercel connector only accepts values inline, which would have put the database password into the AI session. I wrote a paste-ready file (gitignored, never opened) and copied it to the clipboard instead. Secret variables can't target the Development environment, which doesn't matter here: local development uses `.env`.
+
+**Production URL `teamdocs-gules.vercel.app`.** Vercel assigned it because `teamdocs.vercel.app` is taken. The project keeps Vercel's default Standard Protection: preview and per-deployment URLs require a Vercel login, while the production domain is public.
 
 ## Testing
 

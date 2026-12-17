@@ -17,8 +17,8 @@ Sign in with any demo account; the login page lists them, and one click signs yo
 The seeded data shows every access case:
 
 - Alice owns *Customer portal launch plan* (shared with Ben) and *Interview notes, support lead* (private).
-- Ben owns *Weekly ops review* (shared with Alice and Chloe).
-- Chloe owns *Office move checklist* (private) and can't open Alice's or Ben's private documents.
+- Ben owns *Weekly ops review*, shared with Alice as an **editor** and Chloe as a **viewer**.
+- Chloe owns *Office move checklist* (private). She can read Ben's review but not edit it, and can't open Alice's documents at all.
 
 Sample files for import are in [`samples/`](samples): a Word file, a Markdown file and a text file.
 
@@ -29,9 +29,9 @@ Sample files for import are in [`samples/`](samples): a Word file, a Markdown fi
 - **Documents:** create, rename (from the dashboard or the title field), edit, delete. Autosaves 0.8 s after you stop typing, with a "Saving… / Saved" status and a warning before closing a tab with unsaved changes.
 - **Formatting:** bold, italic, underline, strikethrough, headings 1–3, bulleted and numbered lists (nested with Tab), quotes, code blocks, divider lines, undo/redo. Toolbar buttons show what's active; the usual keyboard shortcuts work.
 - **Import:** Word (.docx), Markdown (.md) and plain text (.txt) files, **up to 2 MB**, become new documents you own. Headings, bold, italic, underline, links and (nested) lists are kept. Images are left out and tables become one paragraph per cell; the app tells you when that happened. Other file types and larger files are refused with a message saying why.
-- **Sharing:** the owner shares by email or by picking a teammate, and can remove access. The dashboard splits **My documents** and **Shared with me**; cards show an Owner or Shared badge and who owns them. People it's shared with can edit and rename; only the owner can share, unshare or delete.
+- **Sharing with roles:** the owner shares by email or by picking a teammate, as an **editor** (can edit and rename) or a **viewer** (read only), and can change roles or remove access later. Only the owner can share or delete. The dashboard splits **My documents** and **Shared with me**; cards show an Owner or Shared badge, who owns the document and your role. Viewers get a read-only page with no toolbar.
 - **Concurrent edits:** if two people edit the same document, the second save is refused instead of overwriting the first, and the editor asks whether to keep your version or load theirs.
-- **Access control on the server:** every API route and page checks access through one function. No access → 404 (same as a missing document), not enough access → 403, signed out → 401.
+- **Access control on the server:** every API route and page checks access through one function. No access → 404 (same as a missing document), not enough access (a viewer saving, an editor deleting) → 403, signed out → 401.
 
 ## Run it locally
 
@@ -74,8 +74,8 @@ npm test
 
 No database or setup needed: the tests run the real API route handlers against Postgres compiled to WebAssembly ([PGlite](https://pglite.dev)), built from the same migration files as production. They cover:
 
-- **Access rules:** every operation (open, rename, save, see access, share, unshare, delete) as the owner, a collaborator, a stranger and a signed-out user, including that refused requests change nothing and that a hidden document looks exactly like a missing one.
-- **Sharing:** shared documents appear in and disappear from "Shared with me"; sharing is idempotent; unknown emails and sharing with yourself are refused.
+- **Access rules:** every operation (open, rename, save, see access, share, unshare, delete) as the owner, an editor, a viewer, a stranger and a signed-out user, including that refused requests change nothing and that a hidden document looks exactly like a missing one.
+- **Sharing and roles:** shared documents appear in and disappear from "Shared with me"; sharing is idempotent; changing a viewer to an editor takes effect at once; unknown emails, unknown roles and sharing with yourself are refused.
 - **Documents:** formatting survives save and reload; stale saves get 409; two simultaneous saves can't both win; invalid content, oversized content and bad titles are refused.
 - **Sign-in:** sessions start and end; a wrong password and an unknown email get identical answers.
 - **Import:** structure kept from Markdown and Word (generated in the test with the `docx` package), scripts and `javascript:` links dropped, UTF-16 text decoded, and unsupported, oversized, empty, fake and binary files refused without creating anything.

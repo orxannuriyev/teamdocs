@@ -33,7 +33,7 @@ All database access happens on the server. The browser never talks to Supabase d
 ```
 User            id (uuid), email (unique), name, passwordHash, createdAt
 Document        id (uuid), title, content (jsonb), excerpt, version, ownerId → User, createdAt, updatedAt
-DocumentShare   (documentId → Document, userId → User) primary key, createdAt
+DocumentShare   (documentId → Document, userId → User) primary key, role (VIEWER | EDITOR), createdAt
 ```
 
 - `content` is Tiptap JSON, validated and normalized against the editor schema on every write.
@@ -45,15 +45,17 @@ DocumentShare   (documentId → Document, userId → User) primary key, createdA
 
 One function decides access: `getDocumentForUser(userId, documentId, required)` in `src/server/documents.ts`.
 
-| Caller's relationship | `read` (open, see who has access) | `write` (edit, rename) | `owner` (share, unshare, delete) |
+| Caller's relationship | `read` (open, see who has access) | `write` (edit, rename) | `owner` (share, change roles, unshare, delete) |
 | --- | --- | --- | --- |
 | Owner | ✓ | ✓ | ✓ |
-| Shared with them | ✓ | ✓ | 403 |
+| Shared as editor | ✓ | ✓ | 403 |
+| Shared as viewer | ✓ | 403 | 403 |
 | Anyone else | 404 | 404 | 404 |
 | Signed out | 401 | 401 | 401 |
 
 - 404 for "no access" is deliberate: it's indistinguishable from a document that doesn't exist (and from a malformed id), so ids can't be probed.
-- Every route that touches a document calls this function before doing anything else, and the document page calls it too. The test suite runs every operation as owner, collaborator, stranger and signed-out user, and checks that refused requests change nothing.
+- Every route that touches a document calls this function before doing anything else, and the document page calls it too. The test suite runs every operation as owner, editor, viewer, stranger and signed-out user, and checks that refused requests change nothing.
+- The UI mirrors these rules (viewers get a read-only editor, non-owners don't see Delete), but only for clarity: the server never relies on it.
 
 ## Saving and conflicts
 
@@ -73,7 +75,7 @@ The editor autosaves 800 ms after typing stops. Only one save runs at a time; ed
 | Sign-up, password reset, rate limiting on login | The brief allows seeded users; these are standard but don't demonstrate anything new here. |
 | Images and tables in documents | Would need storage for images and table editing UI. Import keeps table text and tells the user what was dropped. |
 | Links from the toolbar | Links survive import and paste and are sanitized, but there's no button to add one. |
-| Version history, export | Out of scope; one stretch feature was chosen instead (see SUBMISSION.md). |
+| Version history, export, presence | One stretch feature was allowed; viewer/editor roles was chosen because it strengthens the access model (see DECISIONS.md). |
 
 ## With 2–4 more hours
 

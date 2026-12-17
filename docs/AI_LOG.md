@@ -18,9 +18,13 @@ Running notes, written as I went. Tooling: Claude Code (Claude Opus 5.5) working
 - After an import that had notes (e.g. "tables were flattened"), the dashboard behind the dialog still showed the old list until the dialog closed. Seen in the browser; now refreshes when the dialog opens.
 - Choosing the Supabase pooler host: the brief's `aws-0-<region>` pattern (and `aws-1`) answered "tenant not found" for the new project. Found the right cluster (`aws-2-us-east-1`) by probing with a wrong password: the right host says "password authentication failed", the wrong ones say "tenant not found". No secrets needed for the check.
 
+- After the roles migration, the local dev server failed with `Unknown field 'role'`: the Prisma client is cached on `globalThis` across hot reloads, so the running server kept the old generated client. Seen in the browser while testing as Chloe; fixed by restarting the dev server. Production was unaffected because Vercel generates the client on every build. Worth knowing when demoing schema changes.
+- First version of the viewer card replaced the "Shared" badge with "View only". The brief asks for an owner/shared badge, so the badge came back and the role moved into the "from Ben, view only" text.
+
 ## Approaches tried and abandoned
 
 - Linking Vercel to the GitHub repo from the terminal: Vercel's GitHub app only has access to selected repositories, so the new repo was invisible to it (`repo_not_found`). Needs a one-time click in GitHub settings.
+- Passing the database URL to Vercel through the Vercel connector: Claude Code's safety classifier blocked reading the secret into the session. Wrote a gitignored file without opening it and copied it to the clipboard for a dashboard paste instead. Slower by one manual step, but the password never entered the AI transcript.
 - Using the Supabase direct host (`db.<ref>.supabase.co`) for migrations: it has only an IPv6 address, which this network can't reach. Switched to the session pooler on port 5432.
 
 ## How correctness was verified
