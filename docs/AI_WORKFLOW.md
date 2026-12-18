@@ -1,15 +1,23 @@
 # AI workflow
 
-*Draft written from [AI_LOG.md](AI_LOG.md). To be edited into my own voice before submission.*
+## How the work was split
+
+I designed the architecture and directed the work; Claude Code wrote the code.
+
+- **I designed the architecture:** the stack (Next.js App Router, Tiptap, Prisma on Supabase Postgres, Zod validation on every route, Vitest, Vercel), the access model (an owner who shares by email or from a user list, separate "My documents" and "Shared with me", access enforced on the server with 403/404), the import pipeline (mammoth for Word, a Markdown parser, plain text), and the scope and deliverables.
+- **I set the rules the agent worked under:** record every decision with its reason in [DECISIONS.md](DECISIONS.md), never commit a secret, never call something done without running it, and test access control and import specifically.
+- **I owned the accounts and the secrets:** signed in to Supabase, Vercel and GitHub, gave Vercel access to the repository, and pasted the connection strings into Vercel myself, so the database password never went through the AI transcript.
+- **I reviewed the result on the live site** and sent it back for a second design pass (page-like previews, mobile editor, login page).
+
+The agent's part is below: what it sped up, what was changed or rejected, and how its output was verified.
 
 ## Tools
 
-- **Claude Code** (Claude Opus 5.5) in the desktop app, given the brief and autonomy to plan, build, test, deploy and document. It worked in vertical slices and committed after each.
+- **Claude Code** (Claude Opus 5.5) in the desktop app, given my brief and architecture, and the autonomy to write, test, deploy and document the code within them. It worked in vertical slices and committed after each.
 - **Supabase and Vercel MCP connectors**, used from the same session to create the database project, check its security advisor, link the GitHub repo to Vercel, read build logs and confirm deployments.
 - **Claude's built-in browser** for clicking through the app locally and on the live URL, and for the screenshots in `docs/screenshots/`.
 - `gh` CLI for the private GitHub repository.
-
-My part: setting the constraints in the brief, doing the steps that needed my accounts (database password, GitHub app access, pasting secrets into Vercel), and reviewing the decisions in [DECISIONS.md](DECISIONS.md).
+- **ElevenLabs** for the walkthrough video's narration.
 
 ## Where AI materially helped
 

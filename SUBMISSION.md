@@ -38,6 +38,40 @@ Files to try importing are in [`samples/`](samples).
 
 Real-time co-editing and presence, images and tables in documents, sign-up and password reset, login rate limiting, version history and export. Reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-was-cut-and-why).
 
+## What is incomplete
+
+Nothing in the core brief is partial. These are the known gaps inside the chosen scope:
+
+- Links can be imported and pasted, but the toolbar has no button to add one.
+- Import keeps the text of tables and drops images, and says so; documents can't contain either.
+- The editor and import flows are checked by API-level tests and by hand, not by end-to-end browser tests.
+
+## Next, with another 2–4 hours
+
+1. Real-time co-editing with Yjs over a small websocket service, plus presence avatars.
+2. Version history: a snapshot every few saves, with restore from a side panel.
+3. Login rate limiting and an audit trail for sharing changes.
+4. End-to-end browser tests (Playwright) for the editor and import flows.
+
+Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#with-24-more-hours).
+
+## What's included
+
+| Item | Where |
+| --- | --- |
+| Source code | `src/` (app, API routes, server logic), `prisma/` (schema, migrations, seed), `tests/`, `scripts/` |
+| Setup and run instructions | [README.md](README.md) |
+| Architecture note | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| AI workflow note | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) |
+| Decisions with alternatives | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Development log | [docs/AI_LOG.md](docs/AI_LOG.md) |
+| Walkthrough video link | [VIDEO_URL.txt](VIDEO_URL.txt) |
+| Walkthrough outline | [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) |
+| Screenshots | [docs/screenshots/](docs/screenshots) (8 screens from the live site) |
+| Sample files for import | [samples/](samples) (.docx, .md, .txt) |
+| Environment template | `.env.example` (no secrets in the repo) |
+| Live app and test accounts | Top of this file |
+
 ## Where to look
 
 | File | Contents |

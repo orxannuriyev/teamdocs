@@ -1,6 +1,6 @@
 # Teamdocs
 
-A small collaborative document editor for internal teams. Write rich-text documents in the browser, import Word, Markdown and text files, and share documents with teammates. Built for the Ajaia "AI-Native Full Stack Developer" take-home.
+A small collaborative document editor for internal teams. Write rich-text documents in the browser, import Word, Markdown and text files, and share documents with teammates. Built by Orkhan Nuriyev for the Ajaia "AI-Native Full Stack Developer" take-home: I designed the architecture and directed the work, and Claude Code wrote the code ([how](docs/AI_WORKFLOW.md)).
 
 **Live:** https://teamdocs-gules.vercel.app
 

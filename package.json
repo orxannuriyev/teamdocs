@@ -1,6 +1,7 @@
 {
   "name": "teamdocs",
   "version": "0.1.0",
+  "author": "Orkhan Nuriyev",
   "private": true,
   "scripts": {
     "dev": "next dev",
