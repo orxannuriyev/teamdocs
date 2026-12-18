@@ -5,7 +5,7 @@ Take-home for the Ajaia "AI-Native Full Stack Developer" role.
 ## Links
 
 - **Live app:** https://teamdocs-gules.vercel.app
-- **Walkthrough video:** see [VIDEO_URL.txt](VIDEO_URL.txt)
+- **Walkthrough video (4 min):** https://youtu.be/gwamEQz731o (also in [VIDEO_URL.txt](VIDEO_URL.txt))
 - **Source:** this folder (the zip excludes `node_modules`, `.next`, generated code and every `.env` file)
 
 ## Test accounts
